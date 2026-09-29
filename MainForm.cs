@@ -56,11 +56,16 @@ namespace PanelExtractor
             Cursor = isBusy ? Cursors.WaitCursor : Cursors.Default;
         }
 
-        private bool TryGetConnectionDetails(out string host, out string username, out string password)
+        private bool TryGetConnectionDetails(
+            out string host,
+            out string username,
+            out string password,
+            out bool useAnonymousLegacyFtp)
         {
             host = txtHost.Text.Trim();
             username = txtUsername.Text.Trim();
             password = txtPassword.Text;
+            useAnonymousLegacyFtp = false;
 
             if (string.IsNullOrWhiteSpace(host))
             {
@@ -78,7 +83,16 @@ namespace PanelExtractor
                 return false;
             }
 
-            if (string.IsNullOrWhiteSpace(username))
+            bool usernameIsBlank = string.IsNullOrWhiteSpace(username);
+            bool passwordIsBlank = string.IsNullOrWhiteSpace(password);
+
+            if (usernameIsBlank && passwordIsBlank && chkAllowLegacyFtp.Checked)
+            {
+                useAnonymousLegacyFtp = true;
+                return true;
+            }
+
+            if (usernameIsBlank)
             {
                 ShowValidationError("Missing username.", "Enter a username.", "Missing Username");
                 return false;
@@ -86,7 +100,7 @@ namespace PanelExtractor
 
             // A panel that still takes a blank password has never had an account created, so it
             // has no project loaded and nothing to extract. Stop before spending a login attempt.
-            if (string.IsNullOrWhiteSpace(password))
+            if (passwordIsBlank)
             {
                 ShowValidationError("Missing password.", "Enter a password.", "Missing Password");
                 return false;
@@ -113,11 +127,16 @@ namespace PanelExtractor
         private async Task<IReadOnlyPanelFileClient> ConnectToPanelAsync(
             string host,
             string username,
-            string password)
+            string password,
+            bool useAnonymousLegacyFtp)
         {
             try
             {
-                return await TryConnectToPanelAsync(host, username, password);
+                return await TryConnectToPanelAsync(
+                    host,
+                    username,
+                    password,
+                    useAnonymousLegacyFtp);
             }
             catch (PanelHostKeyException ex) when (ex.IsIdentityChange)
             {
@@ -144,16 +163,23 @@ namespace PanelExtractor
                 }
 
                 AppendLog($"Trusted the new SSH identity for {ex.Host}:{ex.Port}.");
-                return await TryConnectToPanelAsync(host, username, password);
+                return await TryConnectToPanelAsync(
+                    host,
+                    username,
+                    password,
+                    useAnonymousLegacyFtp);
             }
         }
 
         private Task<IReadOnlyPanelFileClient> TryConnectToPanelAsync(
             string host,
             string username,
-            string password)
+            string password,
+            bool useAnonymousLegacyFtp)
         {
-            var selector = PanelTransportSelector.CreateDefault(host, username, password);
+            var selector = useAnonymousLegacyFtp
+                ? PanelTransportSelector.CreateAnonymousLegacyFtp(host)
+                : PanelTransportSelector.CreateDefault(host, username, password);
             return selector.ConnectAsync(
                 RemoteDisplayPath,
                 chkAllowLegacyFtp.Checked,
@@ -296,7 +322,11 @@ namespace PanelExtractor
 
             AppendLog("Validating input fields.");
 
-            if (!TryGetConnectionDetails(out string host, out string username, out string password))
+            if (!TryGetConnectionDetails(
+                out string host,
+                out string username,
+                out string password,
+                out bool useAnonymousLegacyFtp))
             {
                 return;
             }
@@ -307,7 +337,11 @@ namespace PanelExtractor
                 lblStatus.Text = "Finding the best connection method...";
 
                 string protocolName;
-                using (IReadOnlyPanelFileClient client = await ConnectToPanelAsync(host, username, password))
+                using (IReadOnlyPanelFileClient client = await ConnectToPanelAsync(
+                    host,
+                    username,
+                    password,
+                    useAnonymousLegacyFtp))
                 {
                     protocolName = client.ProtocolName;
                 }
@@ -350,7 +384,11 @@ namespace PanelExtractor
 
             AppendLog("Validating input fields.");
 
-            if (!TryGetConnectionDetails(out string host, out string username, out string password))
+            if (!TryGetConnectionDetails(
+                out string host,
+                out string username,
+                out string password,
+                out bool useAnonymousLegacyFtp))
             {
                 return;
             }
@@ -381,7 +419,11 @@ namespace PanelExtractor
                 lblStatus.Text = "Finding the best connection method...";
 
                 string protocolName;
-                using (IReadOnlyPanelFileClient client = await ConnectToPanelAsync(host, username, password))
+                using (IReadOnlyPanelFileClient client = await ConnectToPanelAsync(
+                    host,
+                    username,
+                    password,
+                    useAnonymousLegacyFtp))
                 {
                     protocolName = client.ProtocolName;
                     lblStatus.Text = "Downloading touch panel files...";
@@ -466,11 +508,11 @@ namespace PanelExtractor
         private void howThisWorksToolStripMenuItem_Click(object sender, EventArgs e)
         {
             MessageBox.Show(
-                "Enter the panel address and credentials. Test Connection can be used to confirm the panel is reachable before extracting.\n\n" +
+                "Enter the panel address and credentials. Credentials are optional only for anonymous legacy FTP. Test Connection can be used to confirm the panel is reachable before extracting.\n\n" +
                 "Use an account in the panel's Administrators group; lower access levels can sign in but cannot read the project folder.\n\n" +
-                "A panel with authentication turned off is reached with its default credentials.\n\n" +
+                "For a legacy panel with authentication turned off, select Allow legacy FTP fallback (unencrypted) and leave both credential fields blank. Anonymous FTP is used automatically.\n\n" +
                 "Panels lock the account and block this computer after a few failed sign-in attempts, so check credentials rather than retrying.\n\n" +
-                "SFTP is always tried first. Legacy FTP fallback only helps an older panel with authentication turned off; turning authentication on disables the panel's FTP server, and the newest panels have none.\n\n" +
+                "When credentials are supplied, SFTP is tried first. With both credential fields blank and legacy FTP selected, the application goes directly to anonymous FTP. Legacy FTP only helps an older panel with authentication turned off; turning authentication on disables the panel's FTP server, and the newest panels have none.\n\n" +
                 "The first successful SFTP connection remembers the panel's SSH identity. If it later changes, only that panel's new identity can be approved.\n\n" +
                 "Extract VTZ downloads the deployed touch panel files and packages them into a VTZ archive.\n\n" +
                 "Tick Open in Crestron XPanel after extracting to launch the finished archive. It stays off unless selected. Nothing but XPanel reads the format, so if XPanel is not installed the file is still saved and a download link is shown.\n\n" +

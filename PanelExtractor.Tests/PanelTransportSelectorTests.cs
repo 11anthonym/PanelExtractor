@@ -74,6 +74,25 @@ public class PanelTransportSelectorTests
     }
 
     [TestMethod]
+    public async Task ConnectAsync_UsesLegacyOnlyCandidateWithoutTryingSftp()
+    {
+        var log = new List<string>();
+        var ftp = new FakePanelFileClient("FTP");
+        var selector = CreateSelector(LegacyCandidate(() => ftp));
+
+        using IReadOnlyPanelFileClient selected = await selector.ConnectAsync(
+            RequiredPath,
+            allowLegacyFtp: true,
+            log.Add,
+            CancellationToken.None
+        );
+
+        Assert.AreSame(ftp, selected);
+        CollectionAssert.Contains(log, "Trying FTP.");
+        CollectionAssert.DoesNotContain(log, "Trying SFTP.");
+    }
+
+    [TestMethod]
     public async Task ConnectAsync_DoesNotDowngradeWhenTheAccountMayNotReadTheProject()
     {
         var sftp = new FakePanelFileClient("SFTP")

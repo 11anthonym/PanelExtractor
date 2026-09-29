@@ -37,6 +37,17 @@ namespace PanelExtractor
             ]);
         }
 
+        public static PanelTransportSelector CreateAnonymousLegacyFtp(string host)
+        {
+            return new PanelTransportSelector(
+            [
+                new PanelTransportCandidate(
+                    RequiresLegacyFtpPermission: true,
+                    _ => new ReadOnlyFtpClient(host, "anonymous", "anonymous@")
+                )
+            ]);
+        }
+
         public async Task<IReadOnlyPanelFileClient> ConnectAsync(
             string requiredPath,
             bool allowLegacyFtp,
@@ -100,8 +111,11 @@ namespace PanelExtractor
                 }
             }
 
+            bool hasSecureTransport = candidates.Any(candidate => !candidate.RequiresLegacyFtpPermission);
             string message = allowLegacyFtp
-                ? $"Neither SFTP nor FTP could read {requiredPath}."
+                ? hasSecureTransport
+                    ? $"Neither SFTP nor FTP could read {requiredPath}."
+                    : $"Anonymous FTP could not read {requiredPath}."
                 : $"SFTP could not read {requiredPath}. Legacy FTP fallback only helps an older " +
                   "panel that has authentication turned off; panels with authentication on, and " +
                   "the newest panels, do not run an FTP server at all.";

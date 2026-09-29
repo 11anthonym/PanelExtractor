@@ -7,14 +7,14 @@ Panel Extractor downloads a deployed project from compatible Crestron® TSW touc
 ## Requirements
 
 - 64-bit Windows 10, Windows 11, or Windows Server 2016 or later with Desktop Experience
-- Network access and valid panel credentials
+- Network access and valid panel credentials, unless the panel supports anonymous legacy FTP
 
 The release includes the required .NET runtime.
 
 ## Usage
 
 1. Extract the release ZIP and open `PanelExtractor.exe`.
-2. Enter the panel address and credentials.
+2. Enter the panel address and credentials. For anonymous legacy FTP, leave both credential fields blank.
 3. Choose an output folder.
 4. Tick **Open in Crestron XPanel after extracting** if the finished archive should be launched.
 5. Select **Test Connection**, then **Extract VTZ**.
@@ -24,9 +24,9 @@ Leave the output folder blank to save beside the application.
 ## Panel access
 
 - Sign in with an account in the panel's **Administrators** group. Lower access levels authenticate successfully but cannot read the project folder.
-- A panel with authentication turned off is reached with its default credentials. A panel that still takes a blank password has never had an account created, so it has no project to extract.
+- A legacy panel with authentication turned off may expose anonymous FTP. Select **Allow legacy FTP fallback (unencrypted)** and leave both credential fields blank; the application uses anonymous FTP directly without attempting an SFTP login. A panel that still takes a blank password over SFTP has never had an account created, so it has no project to extract.
 - Panels lock the account and block the connecting computer's IP address after a few failed attempts. Check credentials rather than retrying.
-- SFTP is always tried first. **Allow legacy FTP fallback (unencrypted)** only helps an older panel that has authentication turned off: turning authentication on disables the panel's FTP server, and the newest panels do not run one at all.
+- When credentials are supplied, SFTP is tried first. With both credential fields blank and **Allow legacy FTP fallback (unencrypted)** selected, the application goes directly to anonymous FTP. Legacy FTP only helps an older panel that has authentication turned off: turning authentication on disables the panel's FTP server, and the newest panels do not run one at all.
 - Panels that require a second authentication factor cannot be read by this application.
 
 Panel access is read-only: the application does not upload, delete, rename, or run remote commands.

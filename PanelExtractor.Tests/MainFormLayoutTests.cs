@@ -108,6 +108,39 @@ public class MainFormLayoutTests
         });
     }
 
+    [TestMethod]
+    public void BlankCredentials_AreAcceptedWhenLegacyFtpIsAllowed()
+    {
+        RunOnStaThread(() =>
+        {
+            using var form = new MainForm();
+            FindControl<TextBox>(form, "txtHost").Text = "192.0.2.1";
+            FindControl<CheckBox>(form, "chkAllowLegacyFtp").Checked = true;
+
+            MethodInfo method = typeof(MainForm).GetMethod(
+                "TryGetConnectionDetails",
+                BindingFlags.Instance | BindingFlags.NonPublic)!;
+            object?[] arguments = [null, null, null, null];
+
+            bool accepted = (bool)method.Invoke(form, arguments)!;
+
+            Assert.IsTrue(accepted);
+            Assert.AreEqual("192.0.2.1", arguments[0]);
+            Assert.AreEqual(string.Empty, arguments[1]);
+            Assert.AreEqual(string.Empty, arguments[2]);
+            Assert.AreEqual(true, arguments[3]);
+
+            FindControl<TextBox>(form, "txtUsername").Text = "administrator";
+            FindControl<TextBox>(form, "txtPassword").Text = "password";
+            arguments = [null, null, null, null];
+
+            accepted = (bool)method.Invoke(form, arguments)!;
+
+            Assert.IsTrue(accepted);
+            Assert.AreEqual(false, arguments[3]);
+        });
+    }
+
     private static T FindControl<T>(Control parent, string name) where T : Control
     {
         return parent.Controls.Find(name, searchAllChildren: true).Single() as T
