@@ -82,11 +82,11 @@
             // lblPassword
             // 
             lblPassword.AutoSize = true;
-            lblPassword.Location = new Point(109, 95);
+            lblPassword.Location = new Point(76, 95);
             lblPassword.Name = "lblPassword";
-            lblPassword.Size = new Size(60, 15);
+            lblPassword.Size = new Size(114, 15);
             lblPassword.TabIndex = 3;
-            lblPassword.Text = "Password:";
+            lblPassword.Text = "Password (optional):";
             // 
             // txtPassword
             // 

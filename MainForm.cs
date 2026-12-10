@@ -84,7 +84,7 @@ namespace PanelExtractor
             }
 
             bool usernameIsBlank = string.IsNullOrWhiteSpace(username);
-            bool passwordIsBlank = string.IsNullOrWhiteSpace(password);
+            bool passwordIsBlank = password.Length == 0;
 
             if (usernameIsBlank && passwordIsBlank && chkAllowLegacyFtp.Checked)
             {
@@ -95,14 +95,6 @@ namespace PanelExtractor
             if (usernameIsBlank)
             {
                 ShowValidationError("Missing username.", "Enter a username.", "Missing Username");
-                return false;
-            }
-
-            // A panel that still takes a blank password has never had an account created, so it
-            // has no project loaded and nothing to extract. Stop before spending a login attempt.
-            if (passwordIsBlank)
-            {
-                ShowValidationError("Missing password.", "Enter a password.", "Missing Password");
                 return false;
             }
 
@@ -508,7 +500,7 @@ namespace PanelExtractor
         private void howThisWorksToolStripMenuItem_Click(object sender, EventArgs e)
         {
             MessageBox.Show(
-                "Enter the panel address and credentials. Credentials are optional only for anonymous legacy FTP. Test Connection can be used to confirm the panel is reachable before extracting.\n\n" +
+                "Enter the panel address and username. Leave the password blank if the panel's account has no password. Test Connection can be used to confirm the panel is reachable before extracting.\n\n" +
                 "Use an account in the panel's Administrators group; lower access levels can sign in but cannot read the project folder.\n\n" +
                 "For a legacy panel with authentication turned off, select Allow legacy FTP fallback (unencrypted) and leave both credential fields blank. Anonymous FTP is used automatically.\n\n" +
                 "Panels lock the account and block this computer after a few failed sign-in attempts, so check credentials rather than retrying.\n\n" +
