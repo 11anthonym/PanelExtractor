@@ -14,7 +14,7 @@ The release includes the required .NET runtime.
 ## Usage
 
 1. Extract the release ZIP and open `PanelExtractor.exe`.
-2. Enter the panel address and credentials. For anonymous legacy FTP, leave both credential fields blank.
+2. Enter the panel address and username. Leave the password blank if that account has no password. For anonymous legacy FTP, leave both credential fields blank.
 3. Choose an output folder.
 4. Tick **Open in Crestron XPanel after extracting** if the finished archive should be launched.
 5. Select **Test Connection**, then **Extract VTZ**.
@@ -24,7 +24,8 @@ Leave the output folder blank to save beside the application.
 ## Panel access
 
 - Sign in with an account in the panel's **Administrators** group. Lower access levels authenticate successfully but cannot read the project folder.
-- A legacy panel with authentication turned off may expose anonymous FTP. Select **Allow legacy FTP fallback (unencrypted)** and leave both credential fields blank; the application uses anonymous FTP directly without attempting an SFTP login. A panel that still takes a blank password over SFTP has never had an account created, so it has no project to extract.
+- Accounts with an empty password are supported. Enter the username and leave **Password (optional)** blank; the password is sent as entered, including any spaces. SFTP is tried first, and legacy FTP fallback still requires the checkbox below the credentials.
+- A legacy panel with authentication turned off may expose anonymous FTP. Select **Allow legacy FTP fallback (unencrypted)** and leave both credential fields blank; the application uses anonymous FTP directly without attempting an SFTP login.
 - Panels lock the account and block the connecting computer's IP address after a few failed attempts. Check credentials rather than retrying.
 - When credentials are supplied, SFTP is tried first. With both credential fields blank and **Allow legacy FTP fallback (unencrypted)** selected, the application goes directly to anonymous FTP. Legacy FTP only helps an older panel that has authentication turned off: turning authentication on disables the panel's FTP server, and the newest panels do not run one at all.
 - Panels that require a second authentication factor cannot be read by this application.
@@ -51,6 +52,18 @@ Requires the .NET 10 SDK. Release packaging also needs the .NET 8 runtime for th
 dotnet test PanelExtractor.sln --configuration Release --filter "TestCategory!=Integration"
 .\scripts\Build-Release.ps1
 ```
+
+The controlled transport tests also need Python 3.10 or later. They bind read-only
+FTP and SFTP fixtures to `127.0.0.123` on OS-assigned ports and never contact a panel:
+
+```powershell
+python -m venv artifacts\qa-python
+.\artifacts\qa-python\Scripts\python.exe -m pip install -r scripts\qa\requirements.txt
+.\scripts\Test-Loopback.ps1 -PythonPath .\artifacts\qa-python\Scripts\python.exe
+```
+
+CI and release QA run these checks for empty, space-only, padded and ordinary
+passwords, anonymous FTP, archive creation and rejected authentication.
 
 ## License
 

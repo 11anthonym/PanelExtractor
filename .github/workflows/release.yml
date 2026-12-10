@@ -31,6 +31,15 @@ jobs:
         shell: pwsh
         run: ./scripts/Build-Release.ps1
 
+      - name: Verify empty-password FTP and SFTP support
+        shell: pwsh
+        run: |
+          python -m venv artifacts/qa-python
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./artifacts/qa-python/Scripts/python.exe -m pip install --disable-pip-version-check -r scripts/qa/requirements.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./scripts/Test-Loopback.ps1 -PythonPath ./artifacts/qa-python/Scripts/python.exe -NoBuild
+
       - name: Upload verified release
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:

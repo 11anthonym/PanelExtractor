@@ -52,3 +52,12 @@ jobs:
 
       - name: Test
         run: dotnet test PanelExtractor.sln --configuration Release --no-build --filter "TestCategory!=Integration" --logger trx
+
+      - name: Test real loopback FTP and SFTP logins
+        shell: pwsh
+        run: |
+          python -m venv artifacts/qa-python
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./artifacts/qa-python/Scripts/python.exe -m pip install --disable-pip-version-check -r scripts/qa/requirements.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./scripts/Test-Loopback.ps1 -PythonPath ./artifacts/qa-python/Scripts/python.exe -NoBuild

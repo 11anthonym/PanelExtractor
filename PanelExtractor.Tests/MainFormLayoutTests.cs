@@ -141,6 +141,57 @@ public class MainFormLayoutTests
         });
     }
 
+    [TestMethod]
+    [DataRow("", false)]
+    [DataRow("", true)]
+    [DataRow("   ", false)]
+    [DataRow("   ", true)]
+    [DataRow(" password ", false)]
+    [DataRow(" password ", true)]
+    [DataRow("password", false)]
+    [DataRow("password", true)]
+    public void NamedAccount_PreservesPasswordWithoutSelectingAnonymousFtp(string password, bool allowLegacyFtp)
+    {
+        RunOnStaThread(() =>
+        {
+            using var form = new MainForm();
+            FindControl<TextBox>(form, "txtHost").Text = " 192.0.2.1 ";
+            FindControl<TextBox>(form, "txtUsername").Text = " administrator ";
+            FindControl<TextBox>(form, "txtPassword").Text = password;
+            FindControl<CheckBox>(form, "chkAllowLegacyFtp").Checked = allowLegacyFtp;
+
+            MethodInfo method = typeof(MainForm).GetMethod(
+                "TryGetConnectionDetails",
+                BindingFlags.Instance | BindingFlags.NonPublic)!;
+            object?[] arguments = [null, null, null, null];
+
+            Assert.IsTrue((bool)method.Invoke(form, arguments)!);
+            Assert.AreEqual("192.0.2.1", arguments[0]);
+            Assert.AreEqual("administrator", arguments[1]);
+            Assert.AreEqual(password, arguments[2]);
+            Assert.AreEqual(false, arguments[3]);
+        });
+    }
+
+    [TestMethod]
+    public void OptionalPasswordLabel_FitsAndPasswordRemainsMasked()
+    {
+        RunOnStaThread(() =>
+        {
+            using var form = new MainForm();
+            form.Show();
+            Application.DoEvents();
+
+            Label label = FindControl<Label>(form, "lblPassword");
+            TextBox password = FindControl<TextBox>(form, "txtPassword");
+
+            Assert.AreEqual("Password (optional):", label.Text);
+            Assert.IsTrue(form.ClientRectangle.Contains(label.Bounds));
+            Assert.IsFalse(label.Bounds.IntersectsWith(password.Bounds));
+            Assert.IsTrue(password.UseSystemPasswordChar);
+        });
+    }
+
     private static T FindControl<T>(Control parent, string name) where T : Control
     {
         return parent.Controls.Find(name, searchAllChildren: true).Single() as T

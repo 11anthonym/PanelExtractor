@@ -8,7 +8,7 @@ namespace PanelExtractor
     // Keeps SSH.NET's mutation-capable types behind a read-only application surface.
     internal sealed class ReadOnlySftpClient : IReadOnlyPanelFileClient
     {
-        private const int Port = 22;
+        private const int DefaultPort = 22;
 
         // Panels running on older, slower hardware can take several seconds to finish a key
         // exchange. A short budget here reports a healthy panel as unreachable.
@@ -19,6 +19,7 @@ namespace PanelExtractor
             "failed attempts, so check the credentials before trying again.";
 
         private readonly string host;
+        private readonly int port;
         private readonly Action<string> log;
         private readonly SftpClient client;
         private readonly SshHostKeyVerifier hostKeyVerifier;
@@ -36,9 +37,11 @@ namespace PanelExtractor
             string username,
             string password,
             Action<string> log,
-            SshHostKeyStore hostKeys)
+            SshHostKeyStore hostKeys,
+            int port = DefaultPort)
         {
             this.host = host;
+            this.port = port;
             this.log = log;
 
             // Password is the only method offered on purpose. Adding keyboard-interactive as a
@@ -46,7 +49,7 @@ namespace PanelExtractor
             // a panel lockout counter, and no supported panel requires it.
             var connectionInfo = new ConnectionInfo(
                 host,
-                Port,
+                port,
                 username,
                 new PasswordAuthenticationMethod(username, password)
             )
@@ -57,7 +60,7 @@ namespace PanelExtractor
             connectionInfo.AuthenticationBanner += ReportBanner;
 
             client = new SftpClient(connectionInfo);
-            hostKeyVerifier = new SshHostKeyVerifier(host, Port, hostKeys);
+            hostKeyVerifier = new SshHostKeyVerifier(host, port, hostKeys);
             client.HostKeyReceived += VerifyHostKey;
         }
 
@@ -131,7 +134,7 @@ namespace PanelExtractor
                 {
                     hostKeyFailure = new PanelHostKeyException(
                         host,
-                        Port,
+                        port,
                         hostKeyVerifier.SavedFingerprint!,
                         hostKeyVerifier.PresentedFingerprint!);
                 }
