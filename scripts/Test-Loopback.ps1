@@ -21,6 +21,8 @@ $server = Start-Process -FilePath $python -ArgumentList @(
 $previousVariables = @{}
 $fixtureVariables = @{
     PANEL_EXTRACTOR_LOOPBACK_TEST_HOST = $HostAddress
+    PANEL_EXTRACTOR_LOOPBACK_TEST_FTP_PORT = "0"
+    PANEL_EXTRACTOR_LOOPBACK_TEST_SFTP_PORT = "0"
     PANEL_EXTRACTOR_FTP_TEST_HOST = $HostAddress
     PANEL_EXTRACTOR_FTP_TEST_PORT = "21"
     PANEL_EXTRACTOR_FTP_TEST_USERNAME = "normal"
@@ -44,6 +46,10 @@ try
         Start-Sleep -Milliseconds 100
     }
 
+    $ports = Get-Content -LiteralPath $ready -Raw | ConvertFrom-Json
+    $fixtureVariables.PANEL_EXTRACTOR_FTP_TEST_PORT = [string]$ports.ftp_port
+    $fixtureVariables.PANEL_EXTRACTOR_LOOPBACK_TEST_FTP_PORT = [string]$ports.ftp_port
+    $fixtureVariables.PANEL_EXTRACTOR_LOOPBACK_TEST_SFTP_PORT = [string]$ports.sftp_port
     foreach ($name in $fixtureVariables.Keys)
     {
         [Environment]::SetEnvironmentVariable($name, $fixtureVariables[$name], "Process")

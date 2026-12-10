@@ -61,6 +61,8 @@ class ReadOnlySftp(paramiko.SFTPServerInterface):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--host", default="127.0.0.123")
+    parser.add_argument("--ftp-port", type=int, default=0)
+    parser.add_argument("--sftp-port", type=int, default=0)
     parser.add_argument("--ready", type=Path, required=True)
     parser.add_argument("--audit", type=Path, required=True)
     args = parser.parse_args()
@@ -125,14 +127,16 @@ def main():
 
         ReadOnlyFtp.authorizer = authorizer
         ReadOnlyFtp.auth_failed_timeout = 0
-        ftp = FTPServer((args.host, 21), ReadOnlyFtp)
+        ftp = FTPServer((args.host, args.ftp_port), ReadOnlyFtp)
         ssh = socket.socket()
         try:
-            ssh.bind((args.host, 22))
+            ssh.bind((args.host, args.sftp_port))
             ssh.listen(16)
             ssh.settimeout(0.1)
             threading.Thread(target=ftp.serve_forever, kwargs={"timeout": 0.1}, daemon=True).start()
-            args.ready.write_text(json.dumps({"host": args.host}), encoding="utf-8")
+            args.ready.write_text(json.dumps({"host": args.host,
+                                              "ftp_port": ftp.socket.getsockname()[1],
+                                              "sftp_port": ssh.getsockname()[1]}), encoding="utf-8")
             while not args.ready.with_suffix(".stop").exists():
                 try:
                     connection, _ = ssh.accept()

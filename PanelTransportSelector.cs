@@ -37,13 +37,13 @@ namespace PanelExtractor
             ]);
         }
 
-        public static PanelTransportSelector CreateAnonymousLegacyFtp(string host)
+        public static PanelTransportSelector CreateAnonymousLegacyFtp(string host, int port = 21)
         {
             return new PanelTransportSelector(
             [
                 new PanelTransportCandidate(
                     RequiresLegacyFtpPermission: true,
-                    _ => new ReadOnlyFtpClient(host, "anonymous", "anonymous@")
+                    _ => new ReadOnlyFtpClient(host, "anonymous", "anonymous@", port)
                 )
             ]);
         }

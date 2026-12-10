@@ -29,7 +29,7 @@ public class LoopbackTransportIntegrationTests
     {
         using var directory = new TestDirectory();
         var log = new List<string>();
-        var selector = PanelTransportSelector.CreateAnonymousLegacyFtp(GetHost());
+        var selector = PanelTransportSelector.CreateAnonymousLegacyFtp(GetHost(), GetPort("FTP"));
         using IReadOnlyPanelFileClient client = await selector.ConnectAsync(
             "/display", allowLegacyFtp: true, log.Add, CancellationToken.None);
 
@@ -80,12 +80,15 @@ public class LoopbackTransportIntegrationTests
         return host;
     }
 
+    private static int GetPort(string protocol) =>
+        int.Parse(Environment.GetEnvironmentVariable($"PANEL_EXTRACTOR_LOOPBACK_TEST_{protocol}_PORT")!);
+
     private static IReadOnlyPanelFileClient CreateClient(
         string protocol, string username, string password, TestDirectory directory) =>
         protocol == "SFTP"
             ? new ReadOnlySftpClient(GetHost(), username, password, _ => { },
-                new SshHostKeyStore(Path.Combine(directory.RootPath, "host-keys.json")))
-            : new ReadOnlyFtpClient(GetHost(), username, password);
+                new SshHostKeyStore(Path.Combine(directory.RootPath, "host-keys.json")), GetPort("SFTP"))
+            : new ReadOnlyFtpClient(GetHost(), username, password, GetPort("FTP"));
 
     private static async Task VerifyDownloadAndArchiveAsync(
         IReadOnlyPanelFileClient client, TestDirectory directory, bool connect = true)

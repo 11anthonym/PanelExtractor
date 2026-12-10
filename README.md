@@ -54,7 +54,7 @@ dotnet test PanelExtractor.sln --configuration Release --filter "TestCategory!=I
 ```
 
 The controlled transport tests also need Python 3.10 or later. They bind read-only
-FTP and SFTP fixtures to `127.0.0.123` on ports 21 and 22 and never contact a panel:
+FTP and SFTP fixtures to `127.0.0.123` on OS-assigned ports and never contact a panel:
 
 ```powershell
 python -m venv artifacts\qa-python
